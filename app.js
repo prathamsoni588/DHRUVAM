@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 function freshData(){
   const semId = "sem-" + Date.now();
   return {
-    profile:{name:"Pratham",college:"SVIT Vasad",university:"GTU"},
+    profile:{name:"Pratham",college:"SVIT Vasad",university:"GTU",course:"IT Engineering",photo:"",theme:"light"},
     settings:{collegeStart:"09:00",collegeEnd:"16:00",workingDays:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],attendanceTarget:75},
     activeSemesterId:semId,
     semesters:[{id:semId,name:"Semester 3",startDate:"",endDate:"",subjects:["Data Structure","DBMS","Digital Fundamentals"].map((name,i)=>({id:"sub-"+i,name,teacher:"",color:["#2563eb","#16834a","#a05acb"][i]})),timetable:[],attendance:{},tasks:[],holidays:[]}],
@@ -17,7 +17,22 @@ function loadData(){
   return freshData();
 }
 let data=loadData();
-function save(){localStorage.setItem(DB_KEY,JSON.stringify(data));renderHome();}
+data.profile = data.profile || {};
+data.profile.name = data.profile.name || "Student";
+data.profile.college = data.profile.college || "";
+data.profile.university = data.profile.university || "";
+data.profile.course = data.profile.course || "";
+data.profile.photo = data.profile.photo || "";
+data.profile.theme = data.profile.theme || "light";
+function applyTheme(){
+  const allowed=["light","dark","ocean","purple"];
+  const theme=allowed.includes(data.profile.theme)?data.profile.theme:"light";
+  document.body.dataset.theme=theme;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.content=({light:"#f3f6fb",dark:"#101827",ocean:"#082f49",purple:"#24133f"})[theme];
+}
+function profileInitial(){return (data.profile.name||"S").trim().charAt(0).toUpperCase()||"S";}
+function save(){localStorage.setItem(DB_KEY,JSON.stringify(data));applyTheme();renderHome();renderBrandProfile();}
 function activeSem(){return data.semesters.find(s=>s.id===data.activeSemesterId)||data.semesters[0];}
 function uid(prefix){return prefix+"-"+Date.now()+"-"+Math.floor(Math.random()*9999);}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -58,7 +73,7 @@ $("quickTaskForm").addEventListener("submit",e=>{e.preventDefault();const title=
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.go)));
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");openPage(b.dataset.page);}));
 $("closePage").addEventListener("click",closePage);
-function openPage(page){$("pageOverlay").classList.remove("hidden");const titles={home:"Home",tasks:"My Tasks",attendance:"Attendance",settings:"Settings",timetable:"My Timetable"};$("pageTitle").textContent=titles[page]||"DHRUM";({tasks:renderTasks,attendance:renderAttendance,settings:renderSettings,timetable:renderTimetable,home:renderHome}[page]||renderHome)();if(page==="home")closePage();}
+function openPage(page){$("pageOverlay").classList.remove("hidden");const titles={home:"Home",tasks:"My Tasks",attendance:"Attendance",settings:"Settings",timetable:"My Timetable",profile:"My Profile"};$("pageTitle").textContent=titles[page]||"DHRUVAM";({tasks:renderTasks,attendance:renderAttendance,settings:renderSettings,timetable:renderTimetable,profile:renderProfile,home:renderHome}[page]||renderHome)();if(page==="home")closePage();}
 function closePage(){$("pageOverlay").classList.add("hidden");renderHome();}
 function renderTasks(){
  const sem=activeSem();$("pageContent").innerHTML=`<div class="card"><h3>Add a task</h3><form id="taskForm"><div class="field"><label>Task name</label><input name="title" required maxlength="100" placeholder="e.g. Complete DBMS assignment"></div><div class="form-grid"><div class="field"><label>Date</label><input name="date" type="date" value="${todayISO()}" required></div><div class="field"><label>Priority</label><select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></div></div><button class="primary-btn">Save task</button></form></div><div class="card"><h3>All tasks – ${esc(sem.name)}</h3><div id="allTasks"></div></div>`;
@@ -80,6 +95,52 @@ function renderAttendance(){
  $("pageContent").innerHTML=`<div class="stats-grid"><article class="stat-card blue"><span>Overall attendance</span><strong>${t.percent}%</strong><small>${t.p} present out of ${t.t}</small></article><article class="stat-card green"><span>Your target</span><strong>${target}%</strong><small>${t.percent>=target?"Target reached":"Target not reached yet"}</small></article></div><div class="card"><h3>Subject-wise attendance</h3>${per.map(x=>`<div class="record-row"><div style="flex:1"><strong>${esc(x.s.name)}</strong><div class="progress"><span style="width:${x.percent}%"></span></div><small class="muted">${x.p}/${x.total} lectures · ${x.percent}%</small></div></div>`).join("")||"<p class='muted'>No subjects yet.</p>"}</div><div class="card"><h3>Attendance history</h3><div id="historyList"></div></div><div class="notice">Attendance is based only on lectures you mark. Holidays and cancelled lectures are excluded. Verify your official college attendance separately.</div>`;
  const history=Object.entries(sem.attendance).sort((a,b)=>b[0].localeCompare(a[0]));$("historyList").innerHTML=history.length?history.map(([date,rows])=>`<div class="record-row"><strong>${fmtDate(date)}</strong><span>${rows.filter(x=>x.status==="present").length} present · ${rows.filter(x=>x.status==="absent").length} absent · ${rows.filter(x=>x.status==="cancelled").length} cancelled</span></div>`).join(""):"<p class='muted'>No attendance records yet.</p>";
 }
+
+function renderProfile(){
+ const p=data.profile;
+ const themes=[["light","Light"],["dark","Midnight"],["ocean","Ocean"],["purple","Royal Purple"]];
+ $("pageContent").innerHTML=`
+ <div class="profile-hero">
+   <div class="avatar-large" id="profileAvatar">${p.photo?`<img src="${p.photo}" alt="Profile photo">`:esc(profileInitial())}</div>
+   <div><div class="eyebrow">PERSONAL SPACE</div><h3>${esc(p.name||"Student")}</h3><p class="muted">Your profile is saved on this device.</p></div>
+ </div>
+ <div class="card">
+  <h3>Personal information</h3>
+  <form id="profileForm">
+   <div class="field"><label>Your name</label><input name="name" maxlength="60" required value="${esc(p.name)}" placeholder="Enter your name"></div>
+   <div class="field"><label>College name</label><input name="college" maxlength="100" value="${esc(p.college)}" placeholder="Your college"></div>
+   <div class="field"><label>University</label><input name="university" maxlength="100" value="${esc(p.university)}" placeholder="Your university"></div>
+   <div class="field"><label>Course / Branch</label><input name="course" maxlength="100" value="${esc(p.course)}" placeholder="e.g. IT Engineering"></div>
+   <div class="field"><label>Profile photo</label><input id="profilePhotoInput" type="file" accept="image/*"></div>
+   <div class="actions"><button class="primary-btn" type="submit">Save profile</button><button class="secondary-btn" type="button" id="removePhotoBtn">Remove photo</button></div>
+  </form>
+ </div>
+ <div class="card">
+  <h3>Choose your app theme</h3>
+  <p class="muted">Your theme affects only this browser/device profile.</p>
+  <div class="theme-grid">${themes.map(([id,label])=>`<button type="button" class="theme-choice ${p.theme===id?"selected":""}" data-theme-choice="${id}"><span class="theme-swatch ${id}"></span><strong>${label}</strong><small>${p.theme===id?"Selected":"Tap to apply"}</small></button>`).join("")}</div>
+ </div>
+ <div class="brand-lock"><strong>DHRUVAM</strong><span>Official app name · Cannot be changed</span></div>`;
+ $("profileForm").onsubmit=e=>{
+   e.preventDefault();const f=new FormData(e.target);
+   p.name=String(f.get("name")||"").trim()||"Student";
+   p.college=String(f.get("college")||"").trim();
+   p.university=String(f.get("university")||"").trim();
+   p.course=String(f.get("course")||"").trim();
+   save();renderProfile();toast("Profile saved on this device.");
+ };
+ $("profilePhotoInput").onchange=e=>{
+   const file=e.target.files&&e.target.files[0];if(!file)return;
+   if(!file.type.startsWith("image/")){toast("Choose an image file.");return;}
+   if(file.size>2*1024*1024){toast("Choose a photo smaller than 2 MB.");e.target.value="";return;}
+   const reader=new FileReader();reader.onload=()=>{p.photo=reader.result;save();renderProfile();toast("Profile photo updated.");};reader.readAsDataURL(file);
+ };
+ $("removePhotoBtn").onclick=()=>{p.photo="";save();renderProfile();toast("Profile photo removed.");};
+ document.querySelectorAll("[data-theme-choice]").forEach(btn=>btn.onclick=()=>{
+   p.theme=btn.dataset.themeChoice;save();renderProfile();toast("Theme updated.");
+ });
+}
+
 function renderSettings(){
  const sem=activeSem();$("pageContent").innerHTML=`
  <div class="card"><h3>Semester manager</h3><div class="field"><label>Switch active semester</label><select id="switchSem">${data.semesters.map(s=>`<option value="${s.id}" ${s.id===sem.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><div class="actions"><button class="secondary-btn" id="newSemBtn">+ Create semester</button><button class="secondary-btn" id="editSemBtn">Edit active semester</button></div><div class="field"><label>Semester start date</label><input id="semStart" type="date" value="${sem.startDate||""}"></div><div class="field"><label>Semester end date</label><input id="semEnd" type="date" value="${sem.endDate||""}"></div><button class="primary-btn" id="saveDates">Save semester dates</button></div>
@@ -87,7 +148,7 @@ function renderSettings(){
  <div class="card"><h3>Manage subjects – ${esc(sem.name)}</h3><form id="subjectForm" class="inline-form"><input name="subject" placeholder="New subject name" maxlength="80" required><button class="primary-btn">Add</button></form><div id="subjectsList"></div></div>
  <div class="card"><h3>GTU calendar connection</h3><p class="muted">GTU dates are not automatically imported in this first offline version. This section will later connect to a verified official GTU calendar source. You can currently set your semester dates manually.</p><a href="https://www.gtu.ac.in/" target="_blank" rel="noopener">Open official GTU website ↗</a></div>
  <div class="card"><h3>Backup and restore</h3><p class="muted">Export your data regularly. Keep the backup file somewhere safe.</p><div class="actions"><button class="secondary-btn" id="exportBtn">Export backup</button><button class="secondary-btn" id="importBtn">Restore backup</button></div></div>
- <div class="card"><h3>About DHRUM</h3><p class="muted">DHRUM-AI ASSISTANCE · Android-first student planner · Version 1.0 (offline foundation)</p></div>`;
+ <div class="card"><h3>About DHRUVAM</h3><p class="muted">DHRUVAM · Personal student planner · Version 2.0</p><p class="muted">The app name is fixed. Personal details and themes can be changed from Profile.</p></div>`;
  $("switchSem").onchange=e=>{data.activeSemesterId=e.target.value;save();renderSettings();toast("Semester switched.");};
  $("newSemBtn").onclick=createSemester;
  $("editSemBtn").onclick=()=>{const n=prompt("Enter semester name:",sem.name);if(n&&n.trim()){sem.name=n.trim();save();renderSettings();}};
@@ -100,9 +161,11 @@ function renderSettings(){
 function renderSubjects(){const el=$("subjectsList"),sem=activeSem();if(!el)return;el.innerHTML=sem.subjects.length?sem.subjects.map(s=>`<div class="subject-row"><span>${esc(s.name)}</span><button class="danger-btn" onclick="removeSubject('${s.id}')">Remove</button></div>`).join(""):"<p class='muted'>No subjects added.</p>";}
 function removeSubject(id){if(!confirm("Remove this subject? Existing attendance records will remain in history but the subject will be removed from the subject list."))return;const s=activeSem();s.subjects=s.subjects.filter(x=>x.id!==id);s.timetable=s.timetable.filter(x=>x.subjectId!==id);save();renderSettings();}
 function createSemester(){const name=prompt("New semester name (e.g. Semester 4):");if(!name||!name.trim())return;const sem={id:uid("sem"),name:name.trim(),startDate:"",endDate:"",subjects:[],timetable:[],attendance:{},tasks:[],holidays:[]};data.semesters.push(sem);data.activeSemesterId=sem.id;save();renderSettings();toast("New semester created.");}
-function exportBackup(){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="dhrum-backup-"+todayISO()+".json";a.click();URL.revokeObjectURL(url);toast("Backup downloaded.");}
+function exportBackup(){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="dhruvam-backup-"+todayISO()+".json";a.click();URL.revokeObjectURL(url);toast("Backup downloaded.");}
 function restoreBackup(file){const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!Array.isArray(d.semesters)||!d.settings)throw new Error("Invalid backup");if(!confirm("Restore this backup? It will replace current app data."))return;data=d;save();toast("Backup restored.");openPage("settings");}catch(e){toast("Could not restore: invalid backup file.");}};reader.readAsText(file);}
 $("restoreFile").addEventListener("change",e=>{if(e.target.files[0])restoreBackup(e.target.files[0]);e.target.value="";});
 $("backupBtn").onclick=exportBackup;
 if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
+applyTheme();
 renderHome();
+renderBrandProfile();

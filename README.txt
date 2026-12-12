@@ -1,5 +1,5 @@
-DHRUM-AI ASSISTANCE – ANDROID-FIRST STARTER
-Version 1.0 – Offline foundation
+DHRUVAM – ANDROID-FIRST STARTER
+Version 2.0 – Offline foundation
 
 WHAT THIS FIRST VERSION DOES
 - Create and switch between semesters.
@@ -31,7 +31,7 @@ ANDROID INSTALLATION (AFTER HTTPS HOSTING)
 - Open Chrome menu (three dots).
 - Choose Install app or Add to Home screen.
 - Confirm installation.
-- Launch DHRUM from the phone home screen.
+- Launch DHRUVAM from the phone home screen.
 
 SUGGESTED NEXT DEVELOPMENT STAGES
 Stage 2: Improve attendance entry, edit/delete attendance, timetable conflict checks, holiday calendar and CSV reports.

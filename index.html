@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101c35">
-  <meta name="description" content="DHRUM-AI ASSISTANCE - Personal college planner and GTU attendance tracker">
-  <title>DHRUM-AI ASSISTANCE</title>
+  <meta name="description" content="DHRUVAM - Personal college planner and GTU attendance tracker">
+  <title>DHRUVAM</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -14,7 +14,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon">D</div>
-      <div><strong>DHRUM-AI</strong><small>STUDENT ASSISTANCE</small></div>
+      <div><strong>DHRUVAM</strong><small>YOUR STUDENT COMPANION</small></div>
     </div>
     <button class="icon-btn" id="backupBtn" title="Backup">⇧</button>
   </header>
@@ -23,7 +23,7 @@
     <section class="welcome">
       <div>
         <p class="eyebrow">YOUR PERSONAL COLLEGE COMPANION</p>
-        <h1>Hello, Pratham 👋</h1>
+        <h1 id="welcomeName">Hello 👋</h1>
         <p id="todayLabel" class="muted"></p>
       </div>
       <div class="semester-chip" id="activeSemesterChip">No semester</div>
@@ -63,6 +63,7 @@
     <button class="nav-btn" data-page="tasks"><span>☑</span>Tasks</button>
     <button class="nav-btn" data-page="attendance"><span>▤</span>Attendance</button>
     <button class="nav-btn" data-page="settings"><span>⚙</span>Settings</button>
+    <button class="nav-btn" data-page="profile"><span>◉</span>Profile</button>
   </nav>
 
   <div id="pageOverlay" class="overlay hidden">

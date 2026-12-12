@@ -1,13 +1,13 @@
 {
-  "name": "DHRUM-AI ASSISTANCE",
-  "short_name": "DHRUM-AI",
-  "description": "Personal college planner and attendance tracker for students",
+  "name": "DHRUVAM",
+  "short_name": "DHRUVAM",
+  "description": "DHRUVAM - Personal student planner and attendance tracker",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f3f6fb",
-  "theme_color": "#101c35",
+  "theme_color": "#3867e8",
   "icons": [
     {
       "src": "icon-192.png",
