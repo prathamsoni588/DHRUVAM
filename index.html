@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101c35">
+  <meta name="description" content="DHRUM-AI ASSISTANCE - Personal college planner and GTU attendance tracker">
+  <title>DHRUM-AI ASSISTANCE</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">D</div>
+      <div><strong>DHRUM-AI</strong><small>STUDENT ASSISTANCE</small></div>
+    </div>
+    <button class="icon-btn" id="backupBtn" title="Backup">⇧</button>
+  </header>
+
+  <main class="container">
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">YOUR PERSONAL COLLEGE COMPANION</p>
+        <h1>Hello, Pratham 👋</h1>
+        <p id="todayLabel" class="muted"></p>
+      </div>
+      <div class="semester-chip" id="activeSemesterChip">No semester</div>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card blue">
+        <span>Attendance</span><strong id="overallAttendance">0%</strong><small id="attendanceCount">0 / 0 lectures</small>
+      </article>
+      <article class="stat-card green">
+        <span>Tasks done</span><strong id="taskProgress">0/0</strong><small>Today's progress</small>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><p class="eyebrow">PLAN YOUR DAY</p><h2>Today's tasks</h2></div><button class="text-btn" data-go="tasks">View all</button></div>
+      <form id="quickTaskForm" class="inline-form">
+        <input id="quickTaskInput" type="text" placeholder="Add a task..." maxlength="100" required>
+        <button class="primary-btn" type="submit">Add</button>
+      </form>
+      <div id="todayTasks" class="task-list"></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><p class="eyebrow">YOUR COLLEGE</p><h2>Today's timetable</h2></div><button class="text-btn" data-go="timetable">Edit</button></div>
+      <div id="todayTimetable" class="empty-state">Set your college timetable in Settings.</div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><p class="eyebrow">QUICK ATTENDANCE</p><h2>Mark a lecture</h2></div><button class="text-btn" data-go="attendance">Reports</button></div>
+      <div id="quickAttendance" class="empty-state">Add subjects and a timetable to start recording attendance.</div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="home"><span>⌂</span>Home</button>
+    <button class="nav-btn" data-page="tasks"><span>☑</span>Tasks</button>
+    <button class="nav-btn" data-page="attendance"><span>▤</span>Attendance</button>
+    <button class="nav-btn" data-page="settings"><span>⚙</span>Settings</button>
+  </nav>
+
+  <div id="pageOverlay" class="overlay hidden">
+    <div class="page-sheet">
+      <div class="sheet-head"><button id="closePage" class="icon-btn">←</button><h2 id="pageTitle">Page</h2><span></span></div>
+      <div id="pageContent"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <input id="restoreFile" type="file" accept="application/json,.json" hidden>
+  <script src="app.js"></script>
+</body>
+</html>
