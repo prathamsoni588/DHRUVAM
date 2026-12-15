@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 function freshData(){
   const semId = "sem-" + Date.now();
   return {
-    profile:{name:"Pratham",college:"SVIT Vasad",university:"GTU",course:"IT Engineering",photo:"",theme:"light"},
+    profile:{name:"Student",college:"",university:"",course:"",photo:"",theme:"light"},
     settings:{collegeStart:"09:00",collegeEnd:"16:00",workingDays:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],attendanceTarget:75},
     activeSemesterId:semId,
     semesters:[{id:semId,name:"Semester 3",startDate:"",endDate:"",subjects:["Data Structure","DBMS","Digital Fundamentals"].map((name,i)=>({id:"sub-"+i,name,teacher:"",color:["#2563eb","#16834a","#a05acb"][i]})),timetable:[],attendance:{},tasks:[],holidays:[]}],
@@ -18,6 +18,15 @@ function loadData(){
 }
 let data=loadData();
 data.profile = data.profile || {};
+// V3 migration: remove only the original demo profile shipped to every new install.
+if(data.profile.name==="Pratham" && data.profile.college==="SVIT Vasad" &&
+   data.profile.university==="GTU" && data.profile.course==="IT Engineering" &&
+   !data.profile.photo && (!data.profile.theme || data.profile.theme==="light")){
+  data.profile.name="Student";
+  data.profile.college="";
+  data.profile.university="";
+  data.profile.course="";
+}
 data.profile.name = data.profile.name || "Student";
 data.profile.college = data.profile.college || "";
 data.profile.university = data.profile.university || "";
@@ -32,7 +41,16 @@ function applyTheme(){
   if(meta) meta.content=({light:"#f3f6fb",dark:"#101827",ocean:"#082f49",purple:"#24133f"})[theme];
 }
 function profileInitial(){return (data.profile.name||"S").trim().charAt(0).toUpperCase()||"S";}
-function save(){localStorage.setItem(DB_KEY,JSON.stringify(data));applyTheme();renderHome();renderBrandProfile();}
+function save(){
+  try{localStorage.setItem(DB_KEY,JSON.stringify(data));}
+  catch(e){toast("Storage is full. Try a smaller profile photo.");return false;}
+  applyTheme();renderHome();renderBrandProfile();return true;
+}
+function renderBrandProfile(){
+  const name=(data.profile.name||"Student").trim();
+  const el=$("welcomeName");
+  if(el)el.textContent=name && name!=="Student" ? `Hello, ${name} 👋` : "Hello 👋";
+}
 function activeSem(){return data.semesters.find(s=>s.id===data.activeSemesterId)||data.semesters[0];}
 function uid(prefix){return prefix+"-"+Date.now()+"-"+Math.floor(Math.random()*9999);}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -72,9 +90,44 @@ function markAttendance(timetableId,status){
 $("quickTaskForm").addEventListener("submit",e=>{e.preventDefault();const title=$("quickTaskInput").value.trim();if(!title)return;const sem=activeSem();sem.tasks.push({id:uid("task"),title,date:todayISO(),done:false,priority:"normal"});$("quickTaskInput").value="";save();toast("Task added.");});
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.go)));
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav-btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");openPage(b.dataset.page);}));
+let pageHistoryOpen=false;
+let lastExitBack=0;
 $("closePage").addEventListener("click",closePage);
-function openPage(page){$("pageOverlay").classList.remove("hidden");const titles={home:"Home",tasks:"My Tasks",attendance:"Attendance",settings:"Settings",timetable:"My Timetable",profile:"My Profile"};$("pageTitle").textContent=titles[page]||"DHRUVAM";({tasks:renderTasks,attendance:renderAttendance,settings:renderSettings,timetable:renderTimetable,profile:renderProfile,home:renderHome}[page]||renderHome)();if(page==="home")closePage();}
-function closePage(){$("pageOverlay").classList.add("hidden");renderHome();}
+function openPage(page){
+  if(page==="home"){closePage();return;}
+  if($("pageOverlay").classList.contains("hidden")&&!pageHistoryOpen){
+    history.pushState({dhruvamPage:page},"",location.href);
+    pageHistoryOpen=true;
+  }
+  $("pageOverlay").classList.remove("hidden");
+  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
+  const titles={tasks:"My Tasks",attendance:"Attendance",settings:"Settings",timetable:"My Timetable",profile:"My Profile"};
+  $("pageTitle").textContent=titles[page]||"DHRUVAM";
+  ({tasks:renderTasks,attendance:renderAttendance,settings:renderSettings,timetable:renderTimetable,profile:renderProfile}[page]||renderHome)();
+}
+function closePage(){
+  if(pageHistoryOpen){history.back();return;}
+  $("pageOverlay").classList.add("hidden");renderHome();
+  document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page==="home"));
+}
+window.addEventListener("popstate",()=>{
+  if(!$("pageOverlay").classList.contains("hidden")){
+    pageHistoryOpen=false;
+    $("pageOverlay").classList.add("hidden");
+    renderHome();
+    document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.page==="home"));
+    return;
+  }
+  const now=Date.now();
+  if(now-lastExitBack<=2200){
+    lastExitBack=0;
+    history.back(); // leave the app's start entry so Android can close the standalone app
+    return;
+  }
+  lastExitBack=now;
+  toast("Press back again to exit DHRUVAM.");
+  history.pushState({dhruvamExitGuard:true},"",location.href);
+});
 function renderTasks(){
  const sem=activeSem();$("pageContent").innerHTML=`<div class="card"><h3>Add a task</h3><form id="taskForm"><div class="field"><label>Task name</label><input name="title" required maxlength="100" placeholder="e.g. Complete DBMS assignment"></div><div class="form-grid"><div class="field"><label>Date</label><input name="date" type="date" value="${todayISO()}" required></div><div class="field"><label>Priority</label><select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></div></div><button class="primary-btn">Save task</button></form></div><div class="card"><h3>All tasks – ${esc(sem.name)}</h3><div id="allTasks"></div></div>`;
  $("taskForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);sem.tasks.push({id:uid("task"),title:f.get("title").trim(),date:f.get("date"),priority:f.get("priority"),done:false});renderTasks();save();toast("Task saved.");};
@@ -94,6 +147,26 @@ function renderAttendance(){
  const per=sem.subjects.map(s=>{const rows=allRecords(sem).filter(x=>x.subjectId===s.id&&(x.status==="present"||x.status==="absent"));const p=rows.filter(x=>x.status==="present").length;return {s,p,total:rows.length,percent:pct(p,rows.length)};});
  $("pageContent").innerHTML=`<div class="stats-grid"><article class="stat-card blue"><span>Overall attendance</span><strong>${t.percent}%</strong><small>${t.p} present out of ${t.t}</small></article><article class="stat-card green"><span>Your target</span><strong>${target}%</strong><small>${t.percent>=target?"Target reached":"Target not reached yet"}</small></article></div><div class="card"><h3>Subject-wise attendance</h3>${per.map(x=>`<div class="record-row"><div style="flex:1"><strong>${esc(x.s.name)}</strong><div class="progress"><span style="width:${x.percent}%"></span></div><small class="muted">${x.p}/${x.total} lectures · ${x.percent}%</small></div></div>`).join("")||"<p class='muted'>No subjects yet.</p>"}</div><div class="card"><h3>Attendance history</h3><div id="historyList"></div></div><div class="notice">Attendance is based only on lectures you mark. Holidays and cancelled lectures are excluded. Verify your official college attendance separately.</div>`;
  const history=Object.entries(sem.attendance).sort((a,b)=>b[0].localeCompare(a[0]));$("historyList").innerHTML=history.length?history.map(([date,rows])=>`<div class="record-row"><strong>${fmtDate(date)}</strong><span>${rows.filter(x=>x.status==="present").length} present · ${rows.filter(x=>x.status==="absent").length} absent · ${rows.filter(x=>x.status==="cancelled").length} cancelled</span></div>`).join(""):"<p class='muted'>No attendance records yet.</p>";
+}
+
+async function compressProfilePhoto(file){
+  const objectUrl=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((resolve,reject)=>{
+      const image=new Image();
+      image.onload=()=>resolve(image);
+      image.onerror=()=>reject(new Error("Image could not be opened"));
+      image.src=objectUrl;
+    });
+    const maxSide=640,scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=canvas.getContext("2d");
+    if(!ctx)throw new Error("Canvas unavailable");
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL("image/jpeg",0.82);
+  }finally{URL.revokeObjectURL(objectUrl);}
 }
 
 function renderProfile(){
@@ -129,11 +202,18 @@ function renderProfile(){
    p.course=String(f.get("course")||"").trim();
    save();renderProfile();toast("Profile saved on this device.");
  };
- $("profilePhotoInput").onchange=e=>{
+ $("profilePhotoInput").onchange=async e=>{
    const file=e.target.files&&e.target.files[0];if(!file)return;
-   if(!file.type.startsWith("image/")){toast("Choose an image file.");return;}
-   if(file.size>2*1024*1024){toast("Choose a photo smaller than 2 MB.");e.target.value="";return;}
-   const reader=new FileReader();reader.onload=()=>{p.photo=reader.result;save();renderProfile();toast("Profile photo updated.");};reader.readAsDataURL(file);
+   if(!file.type.startsWith("image/")){toast("Choose an image file.");e.target.value="";return;}
+   if(file.size>10*1024*1024){toast("Choose a photo smaller than 10 MB.");e.target.value="";return;}
+   try{
+     const photo=await compressProfilePhoto(file);
+     const previousPhoto=p.photo;
+     p.photo=photo;
+     if(save()){renderProfile();toast("Profile photo saved.");}
+     else{p.photo=previousPhoto;}
+   }catch(err){toast("This photo could not be processed. Try another image.");}
+   e.target.value="";
  };
  $("removePhotoBtn").onclick=()=>{p.photo="";save();renderProfile();toast("Profile photo removed.");};
  document.querySelectorAll("[data-theme-choice]").forEach(btn=>btn.onclick=()=>{
@@ -147,8 +227,7 @@ function renderSettings(){
  <div class="card"><h3>College settings</h3><div class="form-grid"><div class="field"><label>College starts</label><input id="collegeStart" type="time" value="${data.settings.collegeStart}"></div><div class="field"><label>College ends</label><input id="collegeEnd" type="time" value="${data.settings.collegeEnd}"></div></div><div class="field"><label>Working days</label><div class="day-checks">${DAYS.map(d=>`<label><input type="checkbox" class="workday" value="${d}" style="width:auto" ${data.settings.workingDays.includes(d)?"checked":""}> ${d.slice(0,3)}</label>`).join("")}</div></div><div class="field"><label>Attendance target (%)</label><input id="target" type="number" min="1" max="100" value="${data.settings.attendanceTarget}"></div><button class="primary-btn" id="saveCollege">Save college settings</button></div>
  <div class="card"><h3>Manage subjects – ${esc(sem.name)}</h3><form id="subjectForm" class="inline-form"><input name="subject" placeholder="New subject name" maxlength="80" required><button class="primary-btn">Add</button></form><div id="subjectsList"></div></div>
  <div class="card"><h3>GTU calendar connection</h3><p class="muted">GTU dates are not automatically imported in this first offline version. This section will later connect to a verified official GTU calendar source. You can currently set your semester dates manually.</p><a href="https://www.gtu.ac.in/" target="_blank" rel="noopener">Open official GTU website ↗</a></div>
- <div class="card"><h3>Backup and restore</h3><p class="muted">Export your data regularly. Keep the backup file somewhere safe.</p><div class="actions"><button class="secondary-btn" id="exportBtn">Export backup</button><button class="secondary-btn" id="importBtn">Restore backup</button></div></div>
- <div class="card"><h3>About DHRUVAM</h3><p class="muted">DHRUVAM · Personal student planner · Version 2.0</p><p class="muted">The app name is fixed. Personal details and themes can be changed from Profile.</p></div>`;
+ <div class="card"><h3>About DHRUVAM</h3><p class="muted">DHRUVAM · Personal student planner · Version 3.0</p><p class="muted">The app name is fixed. Personal details and themes can be changed from Profile.</p></div>`;
  $("switchSem").onchange=e=>{data.activeSemesterId=e.target.value;save();renderSettings();toast("Semester switched.");};
  $("newSemBtn").onclick=createSemester;
  $("editSemBtn").onclick=()=>{const n=prompt("Enter semester name:",sem.name);if(n&&n.trim()){sem.name=n.trim();save();renderSettings();}};
@@ -156,16 +235,15 @@ function renderSettings(){
  $("saveCollege").onclick=()=>{const a=$("collegeStart").value,b=$("collegeEnd").value;if(!a||!b||b<=a){toast("Check college start and end time.");return;}data.settings.collegeStart=a;data.settings.collegeEnd=b;data.settings.workingDays=[...document.querySelectorAll(".workday:checked")].map(x=>x.value);data.settings.attendanceTarget=Math.max(1,Math.min(100,Number($("target").value)||75));save();toast("College settings saved.");};
  $("subjectForm").onsubmit=e=>{e.preventDefault();const name=new FormData(e.target).get("subject").trim();if(!name)return;if(sem.subjects.some(s=>s.name.toLowerCase()===name.toLowerCase())){toast("Subject already exists.");return;}sem.subjects.push({id:uid("sub"),name,teacher:""});save();renderSettings();toast("Subject added.");};
  renderSubjects();
- $("exportBtn").onclick=exportBackup;$("importBtn").onclick=()=>$("restoreFile").click();
 }
 function renderSubjects(){const el=$("subjectsList"),sem=activeSem();if(!el)return;el.innerHTML=sem.subjects.length?sem.subjects.map(s=>`<div class="subject-row"><span>${esc(s.name)}</span><button class="danger-btn" onclick="removeSubject('${s.id}')">Remove</button></div>`).join(""):"<p class='muted'>No subjects added.</p>";}
 function removeSubject(id){if(!confirm("Remove this subject? Existing attendance records will remain in history but the subject will be removed from the subject list."))return;const s=activeSem();s.subjects=s.subjects.filter(x=>x.id!==id);s.timetable=s.timetable.filter(x=>x.subjectId!==id);save();renderSettings();}
 function createSemester(){const name=prompt("New semester name (e.g. Semester 4):");if(!name||!name.trim())return;const sem={id:uid("sem"),name:name.trim(),startDate:"",endDate:"",subjects:[],timetable:[],attendance:{},tasks:[],holidays:[]};data.semesters.push(sem);data.activeSemesterId=sem.id;save();renderSettings();toast("New semester created.");}
-function exportBackup(){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="dhruvam-backup-"+todayISO()+".json";a.click();URL.revokeObjectURL(url);toast("Backup downloaded.");}
-function restoreBackup(file){const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!Array.isArray(d.semesters)||!d.settings)throw new Error("Invalid backup");if(!confirm("Restore this backup? It will replace current app data."))return;data=d;save();toast("Backup restored.");openPage("settings");}catch(e){toast("Could not restore: invalid backup file.");}};reader.readAsText(file);}
-$("restoreFile").addEventListener("change",e=>{if(e.target.files[0])restoreBackup(e.target.files[0]);e.target.value="";});
-$("backupBtn").onclick=exportBackup;
 if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
 applyTheme();
 renderHome();
 renderBrandProfile();
+if(!history.state || !history.state.dhruvamRoot){
+  history.replaceState({dhruvamRoot:true},"",location.href);
+  history.pushState({dhruvamExitGuard:true},"",location.href);
+}

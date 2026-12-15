@@ -82,3 +82,9 @@ body[data-theme="ocean"] .topbar{background:linear-gradient(120deg,#082f49,#0e74
 body[data-theme="purple"]{--bg:#f4effb;--surface:#fff;--text:#2a1c3e;--muted:#79698b;--line:#e5d9f1;--blue:#7541a6;--navy:#24133f}
 body[data-theme="purple"] .topbar{background:linear-gradient(120deg,#24133f,#7541a6)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* DHRUVAM V3: dedicated full-screen sections */
+.overlay{align-items:stretch;justify-content:stretch;background:var(--bg);z-index:15}
+.page-sheet{width:100%;max-width:none;height:100dvh;min-height:100vh;border-radius:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.sheet-head{position:sticky;top:0;background:var(--surface);padding:8px 0 12px;z-index:2}
+@media(min-width:650px){.overlay{align-items:stretch}.page-sheet{height:100dvh;max-width:none;border-radius:0}}
