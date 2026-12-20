@@ -138,50 +138,48 @@ function changeTask(id){const t=activeSem().tasks.find(x=>x.id===id);if(t)t.done
 function deleteTask(id){const s=activeSem();s.tasks=s.tasks.filter(x=>x.id!==id);save();renderTasks();}
 function renderTimetable(){
  const sem=activeSem();
- $("pageContent").innerHTML=`<div class="card"><h3>✨ AI automatic timetable setup</h3><p class="muted">Upload one clear photo of your weekly college timetable. DHRUVAM will read the day, subject and lecture time, prepare the full weekly schedule, and repeat it on matching weekdays during this semester.</p><div class="field"><label>Timetable photo</label><input id="timetableImage" type="file" accept="image/*"></div><button class="primary-btn" id="scanTimetableBtn" type="button">✨ Read and build my timetable</button><p id="scanStatus" class="muted"></p><div id="scanResults"></div></div><div class="notice">Please check the generated preview before saving. OCR can misread small or unclear text. The timetable is stored as a weekly pattern; DHRUVAM uses that pattern on each matching weekday throughout your semester.</div><div class="card"><h3>Weekly timetable</h3><div id="slotsList"></div></div>`;
+ $("pageContent").innerHTML=`<div class="card"><h3>✨ DHRUVAM Smart Timetable</h3><p class="muted">Upload a clear timetable photo. The free on-device OCR reader uses the position of day headings, time labels and subject text to understand grid-style timetables. No paid AI service or API key is used.</p><div class="field"><label>Timetable photo</label><input id="timetableImage" type="file" accept="image/*" capture="environment"></div><div id="timetablePhotoPreview" class="timetable-photo-preview"></div><div class="form-grid"><div class="field"><label>Your batch (if timetable has batches)</label><select id="timetableBatch"><option value="">No batch / not applicable</option><option>A</option><option>B</option><option>C</option><option>D</option></select></div><div class="field"><label>Semester start</label><input id="scanSemesterStart" type="date" value="${esc(sem.startDate||"")}"></div></div><div class="field"><label>Semester end</label><input id="scanSemesterEnd" type="date" value="${esc(sem.endDate||"")}"></div><button class="primary-btn" id="scanTimetableBtn" type="button">✨ Understand timetable and build preview</button><p id="scanStatus" class="muted"></p><div id="scanResults"></div></div><div class="notice">Free recognition runs in your browser using OCR and image coordinates. It can interpret many grid layouts, but complex merged cells or batch-specific grids may need corrections. Always review the large timetable preview before saving.</div><div class="card"><h3>Weekly timetable</h3><div id="slotsList"></div></div>`;
+ const input=$("timetableImage");input.onchange=()=>{const f=input.files?.[0],box=$("timetablePhotoPreview");if(!f){box.innerHTML="";return;}const url=URL.createObjectURL(f);box.innerHTML=`<img src="${url}" alt="Uploaded timetable preview"><small>Full timetable image preview · pinch or zoom to inspect</small>`;};
  $("scanTimetableBtn").onclick=scanTimetableImage;renderSlots();
 }
-function parseTimetableText(text){
- const dayMap={mon:"Monday",monday:"Monday",tue:"Tuesday",tues:"Tuesday",tuesday:"Tuesday",wed:"Wednesday",wednesday:"Wednesday",thu:"Thursday",thur:"Thursday",thurs:"Thursday",thursday:"Thursday",fri:"Friday",friday:"Friday",sat:"Saturday",saturday:"Saturday",sun:"Sunday",sunday:"Sunday"};
- const lines=(text||"").split(/\r?\n/).map(x=>x.replace(/[|]/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
- const found=[];
- for(const line of lines){
-  const dayMatch=line.match(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun)\b/i);
-  const timeMatches=[...line.matchAll(/\b(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)\s*[-–—to]+\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)\b/gi)];
-  if(!dayMatch||!timeMatches.length)continue;
-  const day=dayMap[dayMatch[1].toLowerCase()];
-  for(const tm of timeMatches){
-   const start=normaliseTime(tm[1]),end=normaliseTime(tm[2]);if(!start||!end||end<=start)continue;
-   let subject=line.replace(dayMatch[0]," ").replace(tm[0]," ").replace(/\b(lecture|period|room|lab)\b/gi," ").replace(/\s+/g," ").trim();
-   subject=subject.replace(/^[\d.\-: ]+|[\d.\-: ]+$/g,"").trim();
-   if(subject.length<2)continue;
-   found.push({day,start,end,subject});
+function parseGridTimetable(words, imageWidth, imageHeight){
+ const norm=s=>(s||"").toLowerCase().replace(/[^a-z]/g,"");
+ const dayNames={mon:"Monday",monday:"Monday",tue:"Tuesday",tues:"Tuesday",tuesday:"Tuesday",wed:"Wednesday",wednesday:"Wednesday",thu:"Thursday",thur:"Thursday",thurs:"Thursday",thursday:"Thursday",fri:"Friday",friday:"Friday",sat:"Saturday",saturday:"Saturday",sun:"Sunday",sunday:"Sunday"};
+ const usable=(words||[]).filter(w=>w.text&&w.confidence>25&&w.bbox);
+ const dayWords=usable.map(w=>({w,day:dayNames[norm(w.text)]})).filter(x=>x.day);
+ const dayCols=[];for(const x of dayWords){if(!dayCols.some(d=>d.day===x.day))dayCols.push({day:x.day,x:(x.w.bbox.x0+x.w.bbox.x1)/2,y:(x.w.bbox.y0+x.w.bbox.y1)/2});}
+ dayCols.sort((a,b)=>a.x-b.x);
+ const timeWords=[];for(const w of usable){const t=(w.text||"").replace(/[O]/gi,"0").match(/^(\d{1,2})[.:](\d{2})$/);if(t){const h=+t[1],m=+t[2];if(h<=23&&m<=59)timeWords.push({minutes:h*60+m,y:(w.bbox.y0+w.bbox.y1)/2,text:w.text});}}
+ timeWords.sort((a,b)=>a.y-b.y);const times=[];for(const t of timeWords){if(!times.some(x=>Math.abs(x.y-t.y)<imageHeight*.012))times.push(t);}
+ const slots=[];if(dayCols.length<2||times.length<2)return {slots,dayCols,times};
+ const timeRows=[];for(let i=0;i<times.length-1;i++){if(times[i+1].minutes>times[i].minutes)timeRows.push({y0:times[i].y,y1:times[i+1].y,start:times[i].minutes,end:times[i+1].minutes});}
+ const bounds=[0,...dayCols.map(d=>d.x),imageWidth];
+ for(let di=0;di<dayCols.length;di++){const d=dayCols[di],left=(di===0?0:(dayCols[di-1].x+d.x)/2),right=(di===dayCols.length-1?imageWidth:(d.x+dayCols[di+1].x)/2);
+  for(const r of timeRows){const centerY=(r.y0+r.y1)/2;const cellWords=usable.filter(w=>{const x=(w.bbox.x0+w.bbox.x1)/2,y=(w.bbox.y0+w.bbox.y1)/2;return x>left&&x<right&&y>r.y0+imageHeight*.004&&y<r.y1-imageHeight*.004;});
+   const text=cellWords.map(w=>w.text).join(" ").replace(/[^A-Za-z0-9 +&().-]/g," ").trim();if(!text||/^(break|recess|lunch|batch|teacher|room)$/i.test(text))continue;
+   const subject=text.split(/\s{2,}/)[0].trim();if(subject.length<2)continue;
+   const fmt=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");slots.push({day:d.day,start:fmt(r.start),end:fmt(r.end),subject});
   }
  }
- const unique=[];const keys=new Set();for(const x of found){const k=[x.day,x.start,x.end,x.subject.toLowerCase()].join("|");if(!keys.has(k)){keys.add(k);unique.push(x);}}
- return unique;
-}
-function normaliseTime(value){
- const m=value.trim().toUpperCase().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/);if(!m)return "";
- let h=Number(m[1]),min=Number(m[2]||0);if(min>59||h>23)return "";
- if(m[3]==="AM"&&h===12)h=0;else if(m[3]==="PM"&&h<12)h+=12;
- if(!m[3]&&h>23)return "";return String(h).padStart(2,"0")+":"+String(min).padStart(2,"0");
+ const unique=[];const keys=new Set();for(const x of slots){const k=[x.day,x.start,x.end,x.subject.toLowerCase()].join("|");if(!keys.has(k)){keys.add(k);unique.push(x);}}return {slots:unique,dayCols,times};
 }
 async function scanTimetableImage(){
  const file=$("timetableImage").files?.[0];if(!file){toast("Choose a timetable photo first.");return;}
- const status=$("scanStatus"),out=$("scanResults");status.textContent="Loading timetable reader… internet is needed for the first load.";out.innerHTML="";
+ const status=$("scanStatus"),out=$("scanResults");status.textContent="Loading free timetable reader…";out.innerHTML="";
  try{
   if(!window.Tesseract){await new Promise((resolve,reject)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";sc.onload=resolve;sc.onerror=()=>reject(new Error("OCR library could not load"));document.head.appendChild(sc);});}
-  const result=await Tesseract.recognize(file,"eng",{logger:m=>{if(m.status==="recognizing text")status.textContent=`Reading timetable… ${Math.round((m.progress||0)*100)}%`;}});
-  const parsed=parseTimetableText(result.data.text||"");
-  if(!parsed.length){status.textContent="I could read the photo, but couldn't confidently match day + start/end time + subject on the same text line.";out.innerHTML=`<div class="field"><label>Recognized text (for checking)</label><textarea rows="8" readonly>${esc(result.data.text||"")}</textarea></div><p class="muted">Try a clear photo where each timetable row includes its day, time range and subject together. This version avoids inventing lecture details when the table layout is ambiguous.</p>`;return;}
-  const sem=activeSem();const options=parsed.map((x,i)=>`<label class="record-row" style="align-items:center"><input type="checkbox" class="auto-slot-check" data-index="${i}" checked style="width:auto"><span style="flex:1"><strong>${esc(x.day)} · ${esc(x.subject)}</strong><br><small class="muted">${x.start}–${x.end}</small></span></label>`).join("");
-  out.innerHTML=`<h4>Generated weekly timetable (${parsed.length} lecture slots)</h4><p class="muted">Review the detected lectures. Selected rows will be added automatically; matching subjects will be reused and new subjects created when needed.</p>${options}<button class="primary-btn" id="confirmAutoTimetable" type="button">Save selected lectures to semester</button>`;
-  $("confirmAutoTimetable").onclick=()=>{const chosen=[...document.querySelectorAll(".auto-slot-check:checked")].map(el=>parsed[Number(el.dataset.index)]);if(!chosen.length){toast("Select at least one lecture.");return;}let added=0;for(const x of chosen){let subject=sem.subjects.find(s=>s.name.toLowerCase()===x.subject.toLowerCase());if(!subject){subject={id:uid("sub"),name:x.subject,teacher:"",color:["#2563eb","#16834a","#a05acb"][sem.subjects.length%3]};sem.subjects.push(subject);}const exists=sem.timetable.some(t=>t.day===x.day&&t.start===x.start&&t.end===x.end&&t.subjectId===subject.id);if(!exists){sem.timetable.push({id:uid("slot"),day:x.day,subjectId:subject.id,start:x.start,end:x.end});added++;}}
-   save();renderTimetable();toast(`${added} lecture slots added. Your weekly timetable will repeat on matching days throughout the semester.`);
-  };
-  status.textContent="Timetable reading complete. Review the generated schedule before saving.";
- }catch(e){status.textContent="Could not scan this image. Try a clearer photo or check your internet connection.";}
+  const result=await Tesseract.recognize(file,"eng",{logger:m=>{if(m.status==="recognizing text")status.textContent=`Reading timetable image… ${Math.round((m.progress||0)*100)}%`;}});
+  const words=result.data.words||[];const imageWidth=result.data.image?.width||Math.max(...words.map(w=>w.bbox?.x1||0),1);const imageHeight=result.data.image?.height||Math.max(...words.map(w=>w.bbox?.y1||0),1);
+  const parsed=parseGridTimetable(words,imageWidth,imageHeight).slots;
+  const sem=activeSem();
+  if(!parsed.length){status.textContent="The free reader could not safely map this grid automatically.";out.innerHTML=`<div class="timetable-photo-preview"><img src="${URL.createObjectURL(file)}" alt="Uploaded timetable"></div><p class="muted">The full photo is shown above for inspection. This layout may use merged cells, split batch columns or separate time labels. We won't guess lecture details. Try a sharper, straight-on image or use the manual timetable editor below.</p><details><summary>Show recognised text for troubleshooting</summary><textarea rows="8" readonly>${esc(result.data.text||"")}</textarea></details>`;return;}
+  const dayOrder=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const days=[...new Set(parsed.map(x=>x.day))].sort((a,b)=>dayOrder.indexOf(a)-dayOrder.indexOf(b));const times=[...new Set(parsed.map(x=>x.start+"–"+x.end))].sort();
+  const cells=parsed.map((x,i)=>`<label class="timetable-review-row"><input type="checkbox" class="auto-slot-check" data-index="${i}" checked><span><strong>${esc(x.day)} · ${esc(x.start)}–${esc(x.end)}</strong><small>${esc(x.subject)}</small></span></label>`).join("");
+  out.innerHTML=`<h4>Detected weekly timetable · ${parsed.length} possible slots</h4><p class="muted">Review the complete detected schedule below. Untick incorrect rows before saving.</p><div class="timetable-preview-wrap"><table class="timetable-preview"><thead><tr><th>Day / time</th>${times.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${days.map(day=>`<tr><th>${day}</th>${times.map(t=>{const x=parsed.find(p=>p.day===day&&p.start+"–"+p.end===t);return `<td>${x?esc(x.subject):"—"}</td>`;}).join("")}</tr>`).join("")}</tbody></table></div><h4>Review detected lectures</h4><div class="timetable-review-list">${cells}</div><button class="primary-btn" id="confirmAutoTimetable" type="button">Save selected lectures to semester</button>`;
+  $("confirmAutoTimetable").onclick=()=>{const chosen=[...document.querySelectorAll(".auto-slot-check:checked")].map(el=>parsed[Number(el.dataset.index)]);if(!chosen.length){toast("Select at least one lecture.");return;}const start=$("scanSemesterStart").value,end=$("scanSemesterEnd").value;if(start&&end&&end<start){toast("Semester end date must be after start date.");return;}if(start)sem.startDate=start;if(end)sem.endDate=end;let added=0;for(const x of chosen){let subject=sem.subjects.find(s=>s.name.toLowerCase()===x.subject.toLowerCase());if(!subject){subject={id:uid("sub"),name:x.subject,teacher:"",color:["#2563eb","#16834a","#a05acb"][sem.subjects.length%3]};sem.subjects.push(subject);}const exists=sem.timetable.some(t=>t.day===x.day&&t.start===x.start&&t.end===x.end&&t.subjectId===subject.id);if(!exists){sem.timetable.push({id:uid("slot"),day:x.day,subjectId:subject.id,start:x.start,end:x.end});added++;}}save();renderTimetable();toast(`${added} lecture slots added. Weekly pattern saved for the semester.`);};
+  status.textContent="Grid recognition complete. Check the preview carefully before saving.";
+ }catch(e){status.textContent="Could not read this photo. Check your internet connection for the free OCR library, then try again.";}
 }
 function renderSlots(){const sem=activeSem(),el=$("slotsList");if(!el)return;const arr=[...sem.timetable].sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.start.localeCompare(b.start));el.innerHTML=arr.length?arr.map(x=>`<div class="lecture-row"><div><strong>${esc(x.day)} · ${esc(subjectName(x.subjectId))}</strong><div class="lecture-time">${esc(x.start)}–${esc(x.end)}</div></div><button class="danger-btn" onclick="deleteSlot('${x.id}')">Remove</button></div>`).join(""):`<p class="muted">No lecture slots added.</p>`;}
 function deleteSlot(id){const s=activeSem();s.timetable=s.timetable.filter(x=>x.id!==id);save();renderSlots();}

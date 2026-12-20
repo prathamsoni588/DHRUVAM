@@ -88,3 +88,16 @@ body[data-theme="purple"] .topbar{background:linear-gradient(120deg,#24133f,#754
 .page-sheet{width:100%;max-width:none;height:100dvh;min-height:100vh;border-radius:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
 .sheet-head{position:sticky;top:0;background:var(--surface);padding:8px 0 12px;z-index:2}
 @media(min-width:650px){.overlay{align-items:stretch}.page-sheet{height:100dvh;max-width:none;border-radius:0}}
+
+/* DHRUVAM V4.3 — full timetable image and grid preview */
+.timetable-photo-preview{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:auto;text-align:center}
+.timetable-photo-preview img{display:block;max-width:100%;max-height:72vh;width:auto;height:auto;margin:0 auto;object-fit:contain;border-radius:9px}
+.timetable-photo-preview small{display:block;color:var(--muted);font-size:11px;margin-top:8px}
+.timetable-preview-wrap{width:100%;overflow:auto;border:1px solid var(--line);border-radius:13px;margin:12px 0}
+.timetable-preview{border-collapse:collapse;min-width:680px;width:100%;font-size:12px;background:var(--surface)}
+.timetable-preview th,.timetable-preview td{padding:11px 9px;border:1px solid var(--line);text-align:center;min-width:90px}
+.timetable-preview thead th,.timetable-preview tbody th{background:rgba(56,103,232,.09);color:var(--text);font-weight:750}
+.timetable-review-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin:10px 0 14px}
+.timetable-review-row{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);font-size:12px}
+.timetable-review-row input{width:18px;height:18px;flex:none;margin-top:2px}
+.timetable-review-row span{display:grid;gap:4px}.timetable-review-row small{color:var(--muted)}
