@@ -1,11 +1,8 @@
-# DHRUVAM
+# DHRUVAM V4
 
-DHRUVAM V3.0 is a mobile-first student planner and attendance tracker.
+## V4 updates
+- Timetable photo text recognition (Tesseract.js; internet required to load OCR on first use). Recognized text is editable and must be checked; timetable slots are added through the existing form to avoid guessing incorrectly.
+- Edit marked attendance from Attendance History; percentages recalculate automatically.
+- Optional funny task and lecture notifications. Browser permission is required. Reminders operate while the app is open; dependable background reminders need a push-notification backend and are not part of this offline-first release.
 
-- Personal profile (name, college, university, course and optional photo)
-- Per-device theme selection: Light, Midnight, Ocean and Royal Purple
-- Fixed app identity: DHRUVAM
-- Existing semesters, subjects, timetable, tasks and attendance are retained using the original local storage key
-
-Open `index.html` for local testing. Host on HTTPS for Android PWA installation.
-\n\n## V3 updates\n- Removed the seeded personal profile so each new device starts with a neutral Student profile.\n- Compressed profile photos before saving to reduce browser storage failures.\n- Added double-back exit confirmation and browser-back handling for full-screen sections.\n- Tasks, Attendance, Settings and Profile open as dedicated full-screen sections.\n- Removed backup download and restore controls.\n
+Data remains stored locally on each device using the existing storage key.
