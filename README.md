@@ -11,3 +11,9 @@
 This is free browser OCR plus geometry-based grid parsing, not a general-purpose vision-language AI. Different timetable formats, merged cells, multi-batch layouts and subject labels spread across cells can still require corrections. Recognition depends on image quality and OCR confidence. Always review the full image and detected timetable before saving. The first scan needs internet to load Tesseract.js; the OCR processing itself runs in the browser.
 
 Existing local app data and the storage key are preserved. The service-worker cache version is updated to V4.3.
+
+
+## V4.4 timetable upload fix
+- Separate camera capture and existing-file selection controls.
+- The file picker uses an image accept filter without the camera capture hint, so Android can open its file/gallery chooser.
+- Supported input: JPG, JPEG, PNG and WEBP images. PDF conversion is not included in this build.
