@@ -17,3 +17,10 @@ Existing local app data and the storage key are preserved. The service-worker ca
 - Separate camera capture and existing-file selection controls.
 - The file picker uses an image accept filter without the camera capture hint, so Android can open its file/gallery chooser.
 - Supported input: JPG, JPEG, PNG and WEBP images. PDF conversion is not included in this build.
+
+
+## DHRUVAM V4.5
+- Added two explicit timetable upload actions: Take Photo and Choose from Files.
+- The file picker is a separate input without the camera capture hint, so Android can open its document/gallery chooser.
+- Supported upload formats: JPG, JPEG, PNG and WEBP.
+- This update improves the upload interface; timetable recognition remains free browser OCR and may require correction for complex merged-cell/batch layouts. It is not a universal vision AI model.
