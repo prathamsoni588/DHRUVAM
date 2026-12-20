@@ -1,8 +1,13 @@
-# DHRUVAM V4
+# DHRUVAM V4.2
 
-## V4 updates
-- Timetable photo text recognition (Tesseract.js; internet required to load OCR on first use). Recognized text is editable and must be checked; timetable slots are added through the existing form to avoid guessing incorrectly.
-- Edit marked attendance from Attendance History; percentages recalculate automatically.
-- Optional funny task and lecture notifications. Browser permission is required. Reminders operate while the app is open; dependable background reminders need a push-notification backend and are not part of this offline-first release.
+## V4.2 update — automatic weekly timetable setup
+- Upload a timetable image and run in-browser OCR with Tesseract.js.
+- Automatically extracts lecture rows when a line contains a weekday, a start/end time range, and a subject name.
+- Shows a generated weekly timetable preview with selectable rows before saving.
+- Reuses existing subjects or creates missing subjects automatically; adds lecture slots without manual lecture-by-lecture entry.
+- The saved weekly pattern is used on matching weekdays throughout the active semester. Set semester start/end dates in Settings.
 
-Data remains stored locally on each device using the existing storage key.
+## Important recognition limitation
+This is browser-based OCR plus structured text parsing, not a cloud AI vision model. It can automatically build schedules from clearly readable timetable rows, but complex grid layouts where days, times and subjects are in separate cells may not parse reliably. Always review the preview before saving. Internet is needed to load Tesseract.js the first time.
+
+Existing V4 features (attendance editing and funny reminders) are retained. Data remains local on each device using the existing storage key.
